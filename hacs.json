@@ -1,0 +1,5 @@
+{
+  "name": "Vallox RS485 (serial)",
+  "homeassistant": "2024.11.0",
+  "render_readme": true
+}

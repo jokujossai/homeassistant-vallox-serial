@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vallox RS485",
+        "description": "Yhdistä Valloxin RS485-väylään sarjaporttiadapterin kautta. Sarjaporttia voi käyttää vain yksi ohjelma kerrallaan.",
+        "data": {
+          "serial_port": "Sarjaportti",
+          "enable_write": "Salli kirjoitus (puhallinnopeuden muutos)",
+          "speed_min": "Pienin puhallinnopeus",
+          "client_id": "Tämän laitteen väyläosoite (33–47, oletus 39 = 0x27)",
+          "monitor": "Monitorointitila (lue myös muille paneeleille osoitetut viestit)"
+        }
+      },
+      "migrate_source": {
+        "title": "Ota olemassa olevat entiteetit haltuun (valinnainen)",
+        "description": "Jos haluat säilyttää aiemman asennuksen (esim. MQTT-gateway tai toinen Vallox-integraatio) entiteetti-ID:t, historian ja muokkaukset, valitse sen laite. Jätä tyhjäksi ohittaaksesi.\n\nPysäytä vanha integraatio tai gateway ensin ja poista se vasta siirron jälkeen. Ohje: {docs_url}",
+        "data": {
+          "source_device": "Haltuun otettava laite"
+        }
+      },
+      "migrate_entities": {
+        "title": "Kohdista entiteetit",
+        "description": "Valitse jokaiselle laitteen **{device}** entiteetille tämän integraation entiteetti, joka saa sen entiteetti-ID:n ja historian, tai ohita se. {count} entiteettiä kohdistettiin automaattisesti; tarkista ne.\n\nEi tuettu (muut entiteettityypit): {not_migratable}\n\nOhje: {docs_url}"
+      }
+    },
+    "error": {
+      "cannot_connect": "Sarjaporttia ei voi avata",
+      "no_entities": "Laitteella ei ole haltuun otettavia entiteettejä",
+      "duplicate_target": "Sama entiteetti on valittu useammin kuin kerran"
+    },
+    "abort": {
+      "already_configured": "Vallox on jo määritetty"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vallox RS485",
+        "data": {
+          "serial_port": "Sarjaportti",
+          "enable_write": "Salli kirjoitus (puhallinnopeuden muutos)",
+          "speed_min": "Pienin puhallinnopeus",
+          "client_id": "Tämän laitteen väyläosoite (33–47, oletus 39 = 0x27)",
+          "monitor": "Monitorointitila (lue myös muille paneeleille osoitetut viestit)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Sarjaporttia ei voi avata"
+    }
+  }
+}

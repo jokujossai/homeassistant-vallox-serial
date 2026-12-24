@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vallox RS485",
+        "description": "Connect to the Vallox RS485 bus through a serial adapter. Only one program can use the serial port at a time.",
+        "data": {
+          "serial_port": "Serial port",
+          "enable_write": "Allow writing (change fan speed)",
+          "speed_min": "Minimum fan speed",
+          "client_id": "Bus address of this client (33-47, default 39 = 0x27)",
+          "monitor": "Monitor mode (read frames addressed to other panels too)"
+        }
+      },
+      "migrate_source": {
+        "title": "Take over existing entities (optional)",
+        "description": "To keep entity IDs, history and customisations of an earlier installation (for example an MQTT gateway or another Vallox integration), select its device. Leave empty to skip.\n\nStop the old integration or gateway first and remove it only after the takeover. Guide: {docs_url}",
+        "data": {
+          "source_device": "Device to take over"
+        }
+      },
+      "migrate_entities": {
+        "title": "Map entities",
+        "description": "Choose for each entity of **{device}** the entity of this integration that takes over its entity ID and history, or skip it. {count} entities were matched automatically; check them.\n\nNot supported (other entity types): {not_migratable}\n\nGuide: {docs_url}"
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot open the serial port",
+      "no_entities": "The device has no entities that can be taken over",
+      "duplicate_target": "The same entity is selected more than once"
+    },
+    "abort": {
+      "already_configured": "Vallox is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vallox RS485",
+        "data": {
+          "serial_port": "Serial port",
+          "enable_write": "Allow writing (change fan speed)",
+          "speed_min": "Minimum fan speed",
+          "client_id": "Bus address of this client (33-47, default 39 = 0x27)",
+          "monitor": "Monitor mode (read frames addressed to other panels too)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot open the serial port"
+    }
+  }
+}

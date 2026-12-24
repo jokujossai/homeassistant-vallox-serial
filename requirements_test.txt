@@ -1,0 +1,5 @@
+pytest-homeassistant-custom-component
+pyserial-asyncio-fast
+# pytest-homeassistant-custom-component patches habluetooth.util.recover_adapter,
+# which habluetooth 10 removed.
+habluetooth<10
