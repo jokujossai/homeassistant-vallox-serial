@@ -108,7 +108,11 @@ implementations disagree:
 | `0x70` bit 7 | Preheating status, **0 = on** | Mask `0xF0` |
 | `0xB2` | Anti-freeze hysteresis, `0x03` ≈ 1 °C | Read as an anti-freeze setpoint in °C |
 | `0xA9` | "Basic fan speed" | Called "minimum fan speed"; it is the lowest speed used by the CO2/RH control |
-| Temperatures | `0x32`–`0x35` on Digit SE | Older Digit S LED controllers use `0x58`–`0x5C`; pvainio has a switch, Boogiez supports only the S |
+| Temperatures | `0x32`–`0x35` | Some older mainboards use `0x58`–`0x5C` (Digit S, and pvainio's 2001 unit); pvainio has a switch, skjall reads both, Boogiez supports only the old layout |
+
+The layout depends on the mainboard, not on the control panel: units with the
+older LED panel also use `0x32`–`0x35`. The panel only displays what it reads
+from the mainboard.
 
 The NTC temperature table (256 values) is the same in all implementations and
 matches the documentation.

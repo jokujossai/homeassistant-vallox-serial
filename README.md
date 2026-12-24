@@ -86,8 +86,10 @@ control setpoint, adjustment interval) are disabled by default.
 
 - One ventilation unit per Home Assistant instance.
 - Entity names are in Finnish.
-- Tested with Vallox Digit SE register layout. Older Digit S LED controllers
-  use different temperature registers and are not supported.
+- Uses the documented Digit SE register layout, which also applies to units
+  with the older LED control panel. Some older mainboards
+  (reported for Digit S units) report temperatures in registers `0x58`–`0x5C`
+  instead of `0x32`–`0x35`; on those, the temperature entities stay unavailable.
 - The fan speed is a number entity; there is no fan entity yet.
 
 ## Troubleshooting
