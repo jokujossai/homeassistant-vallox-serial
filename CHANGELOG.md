@@ -4,6 +4,17 @@ Meaningful changes are recorded here, with unreleased changes first.
 
 ## Unreleased
 
+### Changed
+
+- Read-only settings (post-heating and preheating setpoints, bypass
+  temperature, basic and maximum fan speed, basic humidity), the internal
+  speed request flags, the remote monitoring and fireplace switch activation
+  flags, the preheating status flag and the fault relay are now diagnostic
+  entities. They no longer appear among the device's measurements and
+  controls; entity IDs and history are unchanged.
+- The documentation explains that *Etulämmitys* is the preheater relay and
+  *Etulämmityksen tilalippu* only a function state.
+
 ## 0.1.0 - 2026-12-24
 
 ### Added

@@ -78,7 +78,13 @@ Some interpretation notes, based on the Vallox DIGIT bus protocol description
 - Anti-freeze hysteresis (`0xB2`): `0x03` ≈ 1 °C.
 - The mainboard broadcasts only registers `0x2A`–`0x2C` and `0x32`–`0x35`
   (every 12 s); all other registers must be queried.
+- *Etulämmitys* (register `0x08` bit 4) is the preheater relay, i.e. whether it
+  heats now. *Etulämmityksen tilalippu* (`0x70` bit 7) is a function state flag,
+  not the heater.
 
+Measurements, the state of the unit, problems and alarms are primary
+entities. Read-only settings (setpoints, basic and maximum fan speed, service
+interval), internal control flags and installation details are diagnostic.
 Additional entities (CO2, latest fault code, supply fan stop temperature, CO2
 control setpoint, adjustment interval) are disabled by default.
 

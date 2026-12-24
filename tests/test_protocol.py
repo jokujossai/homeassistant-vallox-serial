@@ -179,3 +179,29 @@ def test_needs_ack():
     assert not p.needs_ack(p.make_write(0x27, 0x20, 0x29, 1))
     assert not p.needs_ack(p.make_write(0x27, 0x10, 0x29, 1))
     assert not p.needs_ack(p.make_query(0x27, 0x29))
+
+
+PRIMARY = {
+    # state of the unit
+    "vallox_temp_outdoor", "vallox_temp_supply", "vallox_temp_exhaust_in", "vallox_temp_exhaust_out",
+    "vallox_rh_max", "vallox_rh_1", "vallox_rh_2", "vallox_co2", "vallox_current_fan_speed",
+    "vallox_io7_reheating", "vallox_io8_preheating", "vallox_io8_summer_mode",
+    "vallox_io8_flag_motor_in", "vallox_io8_motor_out", "vallox_io8_fireplace_switch",
+    "vallox_flags6_fireplace_function_state", "vallox_fireplace_switch_counter",
+    "vallox_post_heating_on_time", "vallox_post_heating_off_time", "vallox_post_heating_target_temp",
+    "vallox_status_power", "vallox_status_co2_key", "vallox_status_rh_key",
+    "vallox_status_post_heating_key", "vallox_status_post_heating_led",
+    "vallox_service_reminder_counter",
+    # problems and alarms
+    "vallox_fault_supply_sensor", "vallox_fault_co2_alarm", "vallox_fault_outdoor_sensor",
+    "vallox_fault_exhaust_in", "vallox_fault_water_coil_freezing", "vallox_fault_exhaust_out",
+    "vallox_flags2_co2_alarm", "vallox_flags2_cell_freeze_alarm",
+    "vallox_flags4_water_coil_freezing_alert", "vallox_status_filter_guard_led",
+    "vallox_status_fault_led", "vallox_status_service_reminder",
+}
+
+
+def test_entity_categories():
+    """Settings, control flags and installation details are diagnostic."""
+    primary = {e.unique_id for defs in d.ALL_DEFS.values() for e in defs if not e.diagnostic}
+    assert primary == PRIMARY
