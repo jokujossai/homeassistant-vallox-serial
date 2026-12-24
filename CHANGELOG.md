@@ -4,6 +4,8 @@ Meaningful changes are recorded here, with unreleased changes first.
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-24
+
 ### Changed
 
 - Read-only settings and internal control flags are now diagnostic entities.
