@@ -48,8 +48,11 @@ Every pull request that changes the integration updates
 
 - Use `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Security`
   subsections as applicable; omit empty ones.
-- Describe the user-visible effect, and for a fix what previously went wrong.
-  Group related changes rather than listing commits.
+- One short line per change, from the user's point of view: what changed,
+  and for a fix what was wrong. Reasons, register details, limits and other
+  specifics belong in the pull request description or the documentation.
+- Group related changes rather than listing commits. Documentation, test and
+  CI changes that do not change the integration get no entry.
 - Mark breaking changes explicitly and give the required steps.
 - Dependency-only updates are not recorded under `Unreleased`; they are listed
   in the release (see below).

@@ -21,8 +21,8 @@
 - Follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#changelog): update
   `CHANGELOG.md` under `## Unreleased` in every change, never bump the version
   outside a release pull request, and never create tags or releases by hand.
-- A `CHANGELOG.md` entry is the user-visible effect, and for a fix what
-  previously went wrong.
+- A `CHANGELOG.md` entry is one short line from the user's point of view:
+  what changed, and for a fix what was wrong. Details go in the pull request.
 
 ## Tests
 

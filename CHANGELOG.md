@@ -6,25 +6,15 @@ Meaningful changes are recorded here, with unreleased changes first.
 
 ### Changed
 
-- Read-only settings (post-heating and preheating setpoints, bypass
-  temperature, basic and maximum fan speed, basic humidity), the internal
-  speed request flags, the remote monitoring and fireplace switch activation
-  flags, the preheating status flag and the fault relay are now diagnostic
-  entities. They no longer appear among the device's measurements and
-  controls; entity IDs and history are unchanged.
-- The documentation explains that *Etulämmitys* is the preheater relay and
-  *Etulämmityksen tilalippu* only a function state.
+- Read-only settings and internal control flags are now diagnostic entities.
+  Entity IDs and history are unchanged.
 
 ### Fixed
 
-- A query that gets no answer, for example after colliding with a control
-  panel's traffic, is repeated after 2 seconds (up to 3 attempts). Previously
-  the value was read again only at the next 5-minute refresh, and right after
-  start the entity stayed unavailable until then.
-- The mainboard's acknowledgements of control panel writes are no longer
-  counted as discarded bytes in the diagnostics; they are shown as
-  `acks_seen`, so `bytes_discarded` indicates actual interference. The
-  diagnostics also show `queries_retried`.
+- A query without an answer is repeated, so values no longer stay unavailable
+  until the next 5-minute refresh.
+- Control panel write acknowledgements are no longer counted as discarded bytes
+  in the diagnostics.
 
 ## 0.1.0 - 2026-12-24
 
