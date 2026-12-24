@@ -205,3 +205,10 @@ def test_entity_categories():
     """Settings, control flags and installation details are diagnostic."""
     primary = {e.unique_id for defs in d.ALL_DEFS.values() for e in defs if not e.diagnostic}
     assert primary == PRIMARY
+
+
+def test_parse_stream_keeps_order():
+    write = p.Frame(1, 0x21, 0x11, 0x29, 0x07)
+    other = p.Frame(1, 0x11, 0x20, 0x32, 0x80)
+    items = p.parse_stream(bytearray(write.to_bytes() + bytes([write.checksum]) + other.to_bytes()))
+    assert items == [write, write.checksum, other]

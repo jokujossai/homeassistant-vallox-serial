@@ -15,6 +15,17 @@ Meaningful changes are recorded here, with unreleased changes first.
 - The documentation explains that *Etulämmitys* is the preheater relay and
   *Etulämmityksen tilalippu* only a function state.
 
+### Fixed
+
+- A query that gets no answer, for example after colliding with a control
+  panel's traffic, is repeated after 2 seconds (up to 3 attempts). Previously
+  the value was read again only at the next 5-minute refresh, and right after
+  start the entity stayed unavailable until then.
+- The mainboard's acknowledgements of control panel writes are no longer
+  counted as discarded bytes in the diagnostics; they are shown as
+  `acks_seen`, so `bytes_discarded` indicates actual interference. The
+  diagnostics also show `queries_retried`.
+
 ## 0.1.0 - 2026-12-24
 
 ### Added

@@ -106,10 +106,13 @@ The log shows:
 
 - sent writes (`TX …`) and the mainboard acknowledgement
   (`Ack 0x.. … after N ms`) or its absence (`No ack … attempt n/5`)
-- queries that were not answered (`No response to queries: 0x2b (co2_high) …`)
+- queries that were not answered and are repeated
+  (`No response to query of 0x2b (co2_high), attempt 1/3`), and those that got no
+  answer at all (`No response to queries after 3 attempts: …`)
 - register changes with names (`Register 0x32 (outdoor_temp) = 0x73`)
 - disconnects and reconnects
-- all bus traffic as bytes (`RX …`, `Frame …`, discarded bytes) on the logger
+- all bus traffic as bytes (`RX …`, `Frame …`, acknowledgements of other
+  modules' writes, discarded bytes) on the logger
   `custom_components.vallox_serial.bus`
 
 The same can be enabled in `configuration.yaml`:
@@ -120,9 +123,18 @@ logger:
     custom_components.vallox_serial: debug
 ```
 
-**Download diagnostics** on the device page shows counters (acknowledged and
-unacknowledged writes, unanswered queries, discarded bytes, reconnects) and the
-raw value and age of every register.
+**Download diagnostics** on the device page shows counters and the raw value
+and age of every register:
+
+- `writes_acked` / `writes_unacked`: writes of this integration acknowledged
+  or not acknowledged by the mainboard
+- `queries_retried` / `queries_unanswered`: queries repeated after getting no
+  answer (a collision with other traffic, normal now and then), and queries
+  without an answer after all attempts
+- `acks_seen`: acknowledgements of writes made by control panels
+- `bytes_discarded`: bytes that are not part of any frame; more than a few
+  point to interference or wiring problems
+- `connects`, `last_error`: connections opened and the latest error
 
 ## Documentation
 

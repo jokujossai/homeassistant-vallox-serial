@@ -32,8 +32,11 @@ FAN_SPEED_INTERVAL = 60
 FULL_REFRESH_INTERVAL = 300
 # A value not refreshed in this time is considered unavailable.
 STALE_AFTER = 1800
-# A query not answered in this time is reported.
-QUERY_TIMEOUT = 5
+# The mainboard answers a query within 10 ms. A query that collided with other
+# traffic is repeated after this time, up to QUERY_ATTEMPTS times in total.
+QUERY_TIMEOUT = 2
+QUERY_ATTEMPTS = 3
+QUERY_CHECK_INTERVAL = 1
 # No bytes at all on the bus for this long -> reconnect.
 BUS_SILENCE_TIMEOUT = 180
 RECONNECT_MIN = 5
@@ -83,10 +86,14 @@ class ValloxHub:
         self._ack_expected: int | None = None
         self._ack_event = asyncio.Event()
         self._ack_sent_at = 0.0
-        self._pending_queries: dict[int, float] = {}
+        # register -> (sent at, attempt); sent at is None while queued.
+        self._pending_queries: dict[int, tuple[float | None, int]] = {}
+        self._last_frame: p.Frame | None = None
         self.writes_unacked = 0
         self.writes_acked = 0
         self.queries_unanswered = 0
+        self.queries_retried = 0
+        self.acks_seen = 0
         self.bytes_discarded = 0
         self.connects = 0
 
@@ -143,8 +150,10 @@ class ValloxHub:
             "frames_received": self.frames_received,
             "writes_acked": self.writes_acked,
             "writes_unacked": self.writes_unacked,
+            "queries_retried": self.queries_retried,
             "queries_unanswered": self.queries_unanswered,
             "pending_queries": [f"0x{reg:02x}" for reg in sorted(self._pending_queries)],
+            "acks_seen": self.acks_seen,
             "bytes_discarded": self.bytes_discarded,
             "connects": self.connects,
             "last_error": self.last_error,
@@ -217,6 +226,7 @@ class ValloxHub:
                 asyncio.create_task(self._reader(reader)),
                 asyncio.create_task(self._sender()),
                 asyncio.create_task(self._poller()),
+                asyncio.create_task(self._query_watchdog()),
             ]
             try:
                 done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
@@ -263,8 +273,11 @@ class ValloxHub:
             self._last_rx = now
             _BUS_LOGGER.debug("RX %s", data.hex(" "))
             buffer.extend(data)
-            for frame in p.parse_frames(buffer, self._skipped_byte):
-                self._handle_frame(frame)
+            for item in p.parse_stream(buffer):
+                if isinstance(item, p.Frame):
+                    self._handle_frame(item)
+                else:
+                    self._skipped_byte(item)
             # A lone ack byte at the end of the data cannot wait for more bytes.
             if (
                 self._ack_expected is not None
@@ -276,7 +289,16 @@ class ValloxHub:
 
     @callback
     def _skipped_byte(self, byte: int) -> None:
+        last, self._last_frame = self._last_frame, None
         if self._check_ack(byte):
+            return
+        if last is not None and p.needs_ack(last) and byte == last.checksum:
+            # The mainboard acknowledging another module's write.
+            self.acks_seen += 1
+            _BUS_LOGGER.debug(
+                "Ack 0x%02x for write by 0x%02x of register 0x%02x (%s)",
+                byte, last.source, last.register, p.register_name(last.register),
+            )
             return
         self.bytes_discarded += 1
         _BUS_LOGGER.debug("Discarded byte 0x%02x (not part of a valid frame)", byte)
@@ -334,7 +356,8 @@ class ValloxHub:
         await self._writer.drain()
         self._last_activity = time.monotonic()
         if frame.register == 0:
-            self._pending_queries.setdefault(frame.value, self._last_activity)
+            _, attempt = self._pending_queries.get(frame.value, (None, 1))
+            self._pending_queries[frame.value] = (self._last_activity, attempt)
             _BUS_LOGGER.debug("TX %s", p.describe(frame))
         else:
             _LOGGER.debug("TX %s", p.describe(frame))
@@ -344,7 +367,6 @@ class ValloxHub:
         while True:
             await asyncio.sleep(FAN_SPEED_INTERVAL)
             now = time.monotonic()
-            self._report_unanswered(now)
             if now - last_full >= FULL_REFRESH_INTERVAL:
                 last_full = now
                 self.query_all()
@@ -352,20 +374,36 @@ class ValloxHub:
             else:
                 self.query(p.REG_CURRENT_FAN_SPEED)
 
+    async def _query_watchdog(self) -> None:
+        while True:
+            await asyncio.sleep(QUERY_CHECK_INTERVAL)
+            self._check_queries(time.monotonic())
+
     @callback
-    def _report_unanswered(self, now: float) -> None:
-        unanswered = sorted(
-            reg for reg, ts in self._pending_queries.items() if now - ts > QUERY_TIMEOUT
-        )
-        if not unanswered:
-            return
-        for reg in unanswered:
-            del self._pending_queries[reg]
-        self.queries_unanswered += len(unanswered)
-        _LOGGER.debug(
-            "No response to queries: %s",
-            ", ".join(f"0x{reg:02x} ({p.register_name(reg)})" for reg in unanswered),
-        )
+    def _check_queries(self, now: float) -> None:
+        """Repeat queries that got no answer; report those that never do."""
+        unanswered = []
+        for reg, (sent, attempt) in list(self._pending_queries.items()):
+            if sent is None or now - sent <= QUERY_TIMEOUT:
+                continue
+            if attempt < QUERY_ATTEMPTS:
+                self.queries_retried += 1
+                self._pending_queries[reg] = (None, attempt + 1)
+                _LOGGER.debug(
+                    "No response to query of 0x%02x (%s), attempt %d/%d",
+                    reg, p.register_name(reg), attempt, QUERY_ATTEMPTS,
+                )
+                self.query(reg)
+            else:
+                del self._pending_queries[reg]
+                unanswered.append(reg)
+        if unanswered:
+            self.queries_unanswered += len(unanswered)
+            _LOGGER.debug(
+                "No response to queries after %d attempts: %s",
+                QUERY_ATTEMPTS,
+                ", ".join(f"0x{reg:02x} ({p.register_name(reg)})" for reg in sorted(unanswered)),
+            )
 
     @callback
     def _notify_stale(self, now: float) -> None:
@@ -381,6 +419,7 @@ class ValloxHub:
     @callback
     def _handle_frame(self, frame: p.Frame) -> None:
         self.frames_received += 1
+        self._last_frame = frame
         _BUS_LOGGER.debug("Frame %s", p.describe(frame))
         if frame.source == self.client_id:
             return  # our own echo
