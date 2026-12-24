@@ -295,8 +295,75 @@ async def test_debug_logging_ack_and_unanswered(hass: HomeAssistant, bus, caplog
     assert "RX " in caplog.text  # bus logger
 
     hub = entry.runtime_data
-    hub._report_unanswered(asyncio.get_running_loop().time() + hub_mod.QUERY_TIMEOUT + 10**6)
-    assert "No response to queries" in caplog.text
+    hub._pending_queries[0x07] = (0.0, hub_mod.QUERY_ATTEMPTS)
+    hub._check_queries(hub_mod.QUERY_TIMEOUT + 1)
+    assert "No response to queries after 3 attempts: 0x07 (io07)" in caplog.text
     assert hub.queries_unanswered > 0
     diag = hub.diagnostics()
     assert diag["writes_acked"] >= 1 and "pending_queries" in diag
+
+
+def _queries_of(bus, register):
+    return [f for f in bus.writer.frames() if f.register == 0 and f.value == register]
+
+
+async def _wait(hass, seconds):
+    for _ in range(int(seconds / 0.05)):
+        await asyncio.sleep(0.05)
+        await settle(hass)
+
+
+async def test_unanswered_query_is_retried(hass: HomeAssistant, bus) -> None:
+    from custom_components.vallox_serial import hub as hub_mod
+
+    with (
+        patch.object(hub_mod, "QUERY_TIMEOUT", 0.1),
+        patch.object(hub_mod, "QUERY_CHECK_INTERVAL", 0.05),
+    ):
+        entry = await setup(hass, bus)
+        hub = entry.runtime_data
+        # the fake mainboard answers nothing: every query is sent QUERY_ATTEMPTS times
+        await _wait(hass, 2)
+        assert len(_queries_of(bus, p.REG_IO07)) == hub_mod.QUERY_ATTEMPTS
+        assert hub.queries_unanswered == len(p.ALL_REGISTERS)
+        assert hub.queries_retried == len(p.ALL_REGISTERS) * (hub_mod.QUERY_ATTEMPTS - 1)
+        assert hub.diagnostics()["pending_queries"] == []
+
+
+async def test_answered_retry_is_not_unanswered(hass: HomeAssistant, bus) -> None:
+    from custom_components.vallox_serial import hub as hub_mod
+
+    with (
+        patch.object(hub_mod, "QUERY_TIMEOUT", 0.2),
+        patch.object(hub_mod, "QUERY_CHECK_INTERVAL", 0.05),
+    ):
+        entry = await setup(hass, bus)
+        hub = entry.runtime_data
+        # wait until the first attempt timed out and the retry was sent
+        for _ in range(100):
+            if len(_queries_of(bus, p.REG_IO07)) >= 2:
+                break
+            await _wait(hass, 0.05)
+        sent = len(_queries_of(bus, p.REG_IO07))
+        assert 2 <= sent <= hub_mod.QUERY_ATTEMPTS
+        bus.feed(reply(p.REG_IO07, 0x20))
+        await _wait(hass, 1)
+        assert len(_queries_of(bus, p.REG_IO07)) == sent  # no more retries
+        assert "0x07" not in hub.diagnostics()["pending_queries"]
+        assert hass.states.get(eid(hass, "binary_sensor", "vallox_io7_reheating")).state == STATE_ON
+        # other registers stayed unanswered
+        assert hub.queries_unanswered == len(p.ALL_REGISTERS) - 1
+
+
+async def test_foreign_acks_are_not_discarded_bytes(hass: HomeAssistant, bus) -> None:
+    entry = await setup(hass, bus)
+    hub = entry.runtime_data
+    panel_write = p.Frame(p.SYSTEM, 0x21, MAIN, p.REG_CURRENT_FAN_SPEED, 0x07)
+    bus.feed(panel_write)
+    bus.reader.feed_data(bytes([panel_write.checksum]))  # mainboard ack
+    bus.feed(reply(p.REG_OUTDOOR_TEMP, 100))
+    bus.reader.feed_data(b"\x55")  # noise
+    bus.feed(reply(p.REG_OUTDOOR_TEMP, 100))
+    await settle(hass)
+    assert hub.acks_seen == 1
+    assert hub.bytes_discarded == 1

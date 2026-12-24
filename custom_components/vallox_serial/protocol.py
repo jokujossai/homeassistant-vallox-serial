@@ -229,25 +229,34 @@ def make_write(client_id: int, destination: int, register: int, value: int) -> F
     return Frame(SYSTEM, client_id, destination, register, value)
 
 
-def parse_frames(
-    buffer: bytearray, on_skip: Callable[[int], None] | None = None
-) -> list[Frame]:
-    """Extract valid frames from the buffer, consuming the parsed bytes.
+def parse_stream(buffer: bytearray) -> list[Frame | int]:
+    """Consume frames and discarded bytes from the buffer, in arrival order.
 
-    Bytes that cannot start a valid frame are discarded one at a time and
-    passed to on_skip (a lone byte is how the mainboard acknowledges a write);
-    an incomplete tail is left in the buffer.
+    Bytes that cannot start a valid frame are returned one at a time as ints
+    (a lone byte is how the mainboard acknowledges a write); an incomplete tail
+    is left in the buffer.
     """
-    frames: list[Frame] = []
+    items: list[Frame | int] = []
     while len(buffer) >= FRAME_LEN:
         b = buffer[:FRAME_LEN]
         if b[0] == SYSTEM and checksum(*b[:5]) == b[5]:
-            frames.append(Frame(b[0], b[1], b[2], b[3], b[4]))
+            items.append(Frame(b[0], b[1], b[2], b[3], b[4]))
             del buffer[:FRAME_LEN]
         else:
-            if on_skip is not None:
-                on_skip(buffer[0])
-            del buffer[0]
+            items.append(buffer.pop(0))
+    return items
+
+
+def parse_frames(
+    buffer: bytearray, on_skip: Callable[[int], None] | None = None
+) -> list[Frame]:
+    """Like parse_stream, returning only the frames."""
+    frames: list[Frame] = []
+    for item in parse_stream(buffer):
+        if isinstance(item, Frame):
+            frames.append(item)
+        elif on_skip is not None:
+            on_skip(item)
     return frames
 
 

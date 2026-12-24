@@ -47,7 +47,7 @@ reliability:
 
 | Implementation | Reading strategy |
 |---|---|
-| This integration | Passive reading of everything addressed to it or to all panels, fan speed queried every 60 s, all registers every 5 min. An entity is unavailable only after 30 min without a value or when disconnected. |
+| This integration | Passive reading of everything addressed to it or to all panels, fan speed queried every 60 s, all registers every 5 min. A query without an answer in 2 s is repeated, up to 3 attempts. An entity is unavailable only after 30 min without a value or when disconnected. |
 | pvainio/vallox-rs485 + vallox-mqtt | Every 5 min, registers older than 15 min are queried. Temperatures and fan speed expire after 30 min in Home Assistant. |
 | Forks without the periodic query | Registers are queried at start only. Values that never change are not published again, and entities with an expiry become unavailable. |
 | skjall/home-assistant-vallox-rs485 | Passive reading, missing or stale registers polled every 30 s. |
@@ -131,7 +131,13 @@ Bytes are collected into a buffer and scanned with a sliding window: if the
 six bytes at the start are a valid frame (system `0x01`, checksum matches),
 they are consumed, otherwise one byte is discarded. This resynchronises after
 noise without timing information. A discarded byte that equals the checksum
-of a pending write is the acknowledgement.
+of a pending write is the acknowledgement. A byte that follows another
+module's write to the mainboard and equals its checksum is the mainboard
+acknowledging that write; it is counted separately from noise.
+
+Queries can collide with other traffic on the bus; about one in a hundred got
+no answer on a unit with one control panel. They are repeated after 2 s, so a
+lost answer does not leave a value missing until the next 5-minute refresh.
 
 Frames sent by this integration may come back if the adapter echoes; frames
 with this integration's address as sender are ignored. In normal mode only
