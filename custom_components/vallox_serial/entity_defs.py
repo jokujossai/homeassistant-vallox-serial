@@ -17,6 +17,11 @@ from typing import Any
 
 from . import protocol as p
 
+# Entity categories: values that describe the current state of the unit are
+# primary; read-only settings, internal control flags and installation details
+# are diagnostic. Home Assistant reserves the config category for entities
+# that change a setting.
+
 Values = Mapping[int, int]
 ValueFn = Callable[[Values], Any]
 
@@ -83,21 +88,24 @@ def _fault(uid: str, name: str, code: int) -> ValloxEntityDef:
                            device_class="problem")
 
 
-def _temp_sensor(uid: str, name: str, reg: int, measurement: bool = True) -> ValloxEntityDef:
+def _temp_sensor(uid: str, name: str, reg: int, measurement: bool = True,
+                 diagnostic: bool = False) -> ValloxEntityDef:
     return ValloxEntityDef(uid, name, (reg,), _temp(reg), device_class="temperature",
-                           unit="°C", state_class="measurement" if measurement else None)
+                           unit="°C", state_class="measurement" if measurement else None,
+                           diagnostic=diagnostic)
 
 
 def _rh_sensor(uid: str, name: str, reg: int, device_class: str | None = "humidity",
-               measurement: bool = True) -> ValloxEntityDef:
+               measurement: bool = True, diagnostic: bool = False) -> ValloxEntityDef:
     return ValloxEntityDef(uid, name, (reg,), _rh(reg), device_class=device_class, unit="%",
-                           state_class="measurement" if measurement else None)
+                           state_class="measurement" if measurement else None,
+                           diagnostic=diagnostic)
 
 
 BINARY_SENSORS: tuple[ValloxEntityDef, ...] = (
     _bin("vallox_io7_reheating", "Jälkilämmitys", p.REG_IO07, p.IO07_REHEATING, "heat"),
     _bin("vallox_io8_summer_mode", "Peltimoottorin asento (kesä)", p.REG_IO08, p.IO08_SUMMER_MODE),
-    _bin("vallox_io8_error_relay", "Vikatietorele", p.REG_IO08, p.IO08_ERROR_RELAY),
+    _bin("vallox_io8_error_relay", "Vikatietorele", p.REG_IO08, p.IO08_ERROR_RELAY, diagnostic=True),
     # Vallox documentation: motor bits are 1 = off; "on" means the fan runs.
     _bin("vallox_io8_flag_motor_in", "Tulopuhallin", p.REG_IO08, p.IO08_MOTOR_IN, "running", invert=True),
     _bin("vallox_io8_preheating", "Etulämmitys", p.REG_IO08, p.IO08_PREHEATING, "heat"),
@@ -114,19 +122,20 @@ BINARY_SENSORS: tuple[ValloxEntityDef, ...] = (
     _fault("vallox_fault_exhaust_in", "Poistoilma-anturivika", p.FAULT_EXHAUST_IN_SENSOR),
     _fault("vallox_fault_water_coil_freezing", "Vesipatterin jäätymisvaara", p.FAULT_WATER_COIL_FREEZING),
     _fault("vallox_fault_exhaust_out", "Jäteilma-anturivika", p.FAULT_EXHAUST_OUT_SENSOR),
-    _bin("vallox_flags2_co2_higher_speed_req", "CO2 suurempi nopeus -pyyntö", p.REG_FLAGS02, p.FLAGS2_CO2_HIGHER_SPEED_REQ),
-    _bin("vallox_flags2_co2_lower_speed_req", "CO2 pienempi nopeus -pyyntö", p.REG_FLAGS02, p.FLAGS2_CO2_LOWER_SPEED_REQ),
-    _bin("vallox_flags2_rh_lower_speed_req", "%RH pienempi nopeus -pyyntö", p.REG_FLAGS02, p.FLAGS2_RH_LOWER_SPEED_REQ),
-    _bin("vallox_flags2_switch_lower_speed_req", "Kytkin pien. nop. -pyyntö", p.REG_FLAGS02, p.FLAGS2_SWITCH_LOWER_SPEED_REQ),
+    _bin("vallox_flags2_co2_higher_speed_req", "CO2 suurempi nopeus -pyyntö", p.REG_FLAGS02, p.FLAGS2_CO2_HIGHER_SPEED_REQ, diagnostic=True),
+    _bin("vallox_flags2_co2_lower_speed_req", "CO2 pienempi nopeus -pyyntö", p.REG_FLAGS02, p.FLAGS2_CO2_LOWER_SPEED_REQ, diagnostic=True),
+    _bin("vallox_flags2_rh_lower_speed_req", "%RH pienempi nopeus -pyyntö", p.REG_FLAGS02, p.FLAGS2_RH_LOWER_SPEED_REQ, diagnostic=True),
+    _bin("vallox_flags2_switch_lower_speed_req", "Kytkin pien. nop. -pyyntö", p.REG_FLAGS02, p.FLAGS2_SWITCH_LOWER_SPEED_REQ, diagnostic=True),
     _bin("vallox_flags2_co2_alarm", "CO2 -hälytys", p.REG_FLAGS02, p.FLAGS2_CO2_ALARM, "problem"),
     _bin("vallox_flags2_cell_freeze_alarm", "Kennon jäätymishälytys", p.REG_FLAGS02, p.FLAGS2_CELL_FREEZE_ALARM, "problem"),
     _bin("vallox_flags4_water_coil_freezing_alert", "Vesipatterin jäätymisvaara", p.REG_FLAGS04, p.FLAGS4_WATER_COIL_FREEZING, "problem"),
     _bin("vallox_flags4_master", "slave(false)/master(true) valinta", p.REG_FLAGS04, p.FLAGS4_MASTER, diagnostic=True),
-    # Documentation: bit 7, 0 = on, 1 = off.
+    # Documentation: bit 7, 0 = on, 1 = off. A function state, not the heater:
+    # whether the preheater heats is the relay output, register 0x08 bit 4.
     _bin("vallox_flags5_preheating_status", "Etulämmityksen tilalippu", p.REG_FLAGS05, p.FLAGS5_PREHEATING_STATUS,
-         invert=True),
-    _bin("vallox_flags6_remote_control", "Kaukovalvontaohjaus", p.REG_FLAGS06, p.FLAGS6_REMOTE_CONTROL),
-    _bin("vallox_flags6_fireplace_switch_activation", "Takkakykimen aktivointi", p.REG_FLAGS06, p.FLAGS6_ACTIVATE_FIREPLACE_SWITCH),
+         invert=True, diagnostic=True),
+    _bin("vallox_flags6_remote_control", "Kaukovalvontaohjaus", p.REG_FLAGS06, p.FLAGS6_REMOTE_CONTROL, diagnostic=True),
+    _bin("vallox_flags6_fireplace_switch_activation", "Takkakykimen aktivointi", p.REG_FLAGS06, p.FLAGS6_ACTIVATE_FIREPLACE_SWITCH, diagnostic=True),
     _bin("vallox_flags6_fireplace_function_state", "Takka/tehostustoiminto", p.REG_FLAGS06, p.FLAGS6_FIREPLACE_FUNCTION),
     _bin("vallox_status_co2_key", "CO2 -näppäin", p.REG_STATUS, p.STATUS_CO2),
     _bin("vallox_status_rh_key", "%RH -näppäin", p.REG_STATUS, p.STATUS_RH),
@@ -160,20 +169,21 @@ SENSORS: tuple[ValloxEntityDef, ...] = (
     ValloxEntityDef("vallox_fireplace_switch_counter", "Takka/tehostuskytkimen laskuri", (p.REG_FIREPLACE_COUNTER,),
                     _raw(p.REG_FIREPLACE_COUNTER), unit="min", icon="mdi:fireplace"),
     _temp_sensor("vallox_post_heating_set_point", "Jälkilämmityksen asetusarvo", p.REG_POST_HEATING_SETPOINT,
-                 measurement=False),
+                 measurement=False, diagnostic=True),
     ValloxEntityDef("vallox_max_fan_speed", "Maksimipuhallinnopeus", (p.REG_MAX_FAN_SPEED,),
-                    _speed(p.REG_MAX_FAN_SPEED), icon="mdi:fan"),
+                    _speed(p.REG_MAX_FAN_SPEED), icon="mdi:fan", diagnostic=True),
     ValloxEntityDef("vallox_service_reminder_interval", "Huoltomuistuttimen aikaväli", (p.REG_SERVICE_INTERVAL,),
                     _raw(p.REG_SERVICE_INTERVAL), unit="kk", icon="mdi:calendar-clock", diagnostic=True),
     _temp_sensor("vallox_pre_heating_switching", "Etulämmityksen kytkentälämpötila", p.REG_PREHEATING_TEMP,
-                 measurement=False),
+                 measurement=False, diagnostic=True),
     ValloxEntityDef("vallox_default_fan_speed", "Peruspuhallinnopeus", (p.REG_DEFAULT_FAN_SPEED,),
-                    _speed(p.REG_DEFAULT_FAN_SPEED), icon="mdi:fan"),
+                    _speed(p.REG_DEFAULT_FAN_SPEED), icon="mdi:fan", diagnostic=True),
     ValloxEntityDef("vallox_service_reminder_counter", "Huoltomuistuttimen kuukausilaskuri", (p.REG_SERVICE_COUNTER,),
                     _raw(p.REG_SERVICE_COUNTER), unit="kk", icon="mdi:calendar-clock"),
-    _rh_sensor("vallox_rh_base", "Peruskosteustaso", p.REG_BASIC_HUMIDITY, device_class=None, measurement=False),
+    _rh_sensor("vallox_rh_base", "Peruskosteustaso", p.REG_BASIC_HUMIDITY, device_class=None, measurement=False,
+               diagnostic=True),
     _temp_sensor("vallox_cell_bypass_temp", "Kennonohituksen toimintalämpötila", p.REG_BYPASS_TEMP,
-                 measurement=False),
+                 measurement=False, diagnostic=True),
     ValloxEntityDef("vallox_supply_fan_control_setpoint", "Tasaviratuloilmapuhaltimen säädön asetusarvo",
                     (p.REG_SUPPLY_FAN_SETPOINT,), _raw(p.REG_SUPPLY_FAN_SETPOINT), unit="%", diagnostic=True),
     ValloxEntityDef("vallox_exhaust_fan_control_setpoint", "Tasavirtapoistoilmapuhaltimen säädön asetusarvo",

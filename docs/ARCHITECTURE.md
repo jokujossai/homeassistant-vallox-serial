@@ -105,7 +105,7 @@ implementations disagree:
 | `0x36` fault | Number of the latest fault, compared with `==` | Bit mask test (`0x07` also matches `0x05`) |
 | `0x08` bits 3 and 5 | Supply / exhaust fan, **1 = off** | Published as "on" when the bit is set |
 | `0x6F` bit 7 | Master / slave | Mask `0xF0` (requires bits 4–7) |
-| `0x70` bit 7 | Preheating status, **0 = on** | Mask `0xF0` |
+| `0x70` bit 7 | Preheating status flag, **0 = on**. A function state; one implementation treats it as a writable setting. Whether the preheater heats is the relay output `0x08` bit 4. | Mask `0xF0` |
 | `0xB2` | Anti-freeze hysteresis, `0x03` ≈ 1 °C | Read as an anti-freeze setpoint in °C |
 | `0xA9` | "Basic fan speed" | Called "minimum fan speed"; it is the lowest speed used by the CO2/RH control |
 | Temperatures | `0x32`–`0x35` | Some older mainboards use `0x58`–`0x5C` (Digit S, and pvainio's 2001 unit); pvainio has a switch, skjall reads both, Boogiez supports only the old layout |
